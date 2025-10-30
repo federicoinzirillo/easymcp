@@ -1,0 +1,224 @@
+openapi: 3.0.0
+info:
+  title: Example API
+  description: Un'API di esempio per testare il server MCP con OpenAPI dinamico
+  version: 1.0.0
+servers:
+  - url: https://jsonplaceholder.typicode.com
+    description: JSONPlaceholder - Fake API per testing
+paths:
+  /posts:
+    get:
+      summary: Ottieni tutti i post
+      operationId: getPosts
+      description: Recupera una lista di tutti i post disponibili
+      parameters:
+        - name: userId
+          in: query
+          description: Filtra i post per ID utente
+          required: false
+          schema:
+            type: integer
+        - name: _limit
+          in: query
+          description: Limita il numero di risultati
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista di post
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+    post:
+      summary: Crea un nuovo post
+      operationId: createPost
+      description: Crea un nuovo post (simulato)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - body
+                - userId
+              properties:
+                title:
+                  type: string
+                  description: Titolo del post
+                body:
+                  type: string
+                  description: Contenuto del post
+                userId:
+                  type: integer
+                  description: ID dell'utente che crea il post
+      responses:
+        '201':
+          description: Post creato con successo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+  /posts/{id}:
+    get:
+      summary: Ottieni un post specifico
+      operationId: getPostById
+      description: Recupera un post tramite il suo ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID del post
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Post trovato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '404':
+          description: Post non trovato
+    put:
+      summary: Aggiorna un post
+      operationId: updatePost
+      description: Aggiorna un post esistente
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID del post da aggiornare
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                body:
+                  type: string
+                userId:
+                  type: integer
+      responses:
+        '200':
+          description: Post aggiornato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+    delete:
+      summary: Elimina un post
+      operationId: deletePost
+      description: Elimina un post tramite il suo ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID del post da eliminare
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Post eliminato con successo
+  /users:
+    get:
+      summary: Ottieni tutti gli utenti
+      operationId: getUsers
+      description: Recupera una lista di tutti gli utenti
+      responses:
+        '200':
+          description: Lista di utenti
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+  /users/{id}:
+    get:
+      summary: Ottieni un utente specifico
+      operationId: getUserById
+      description: Recupera un utente tramite il suo ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID dell'utente
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Utente trovato
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: Utente non trovato
+components:
+  schemas:
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID univoco del post
+        title:
+          type: string
+          description: Titolo del post
+        body:
+          type: string
+          description: Contenuto del post
+        userId:
+          type: integer
+          description: ID dell'utente che ha creato il post
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID univoco dell'utente
+        name:
+          type: string
+          description: Nome completo
+        username:
+          type: string
+          description: Username
+        email:
+          type: string
+          format: email
+          description: Email dell'utente
+        address:
+          type: object
+          properties:
+            street:
+              type: string
+            city:
+              type: string
+            zipcode:
+              type: string
+        phone:
+          type: string
+          description: Numero di telefono
+        website:
+          type: string
+          description: Sito web
+        company:
+          type: object
+          properties:
+            name:
+              type: string
+            catchPhrase:
+              type: string

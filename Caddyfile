@@ -1,0 +1,122 @@
+# Caddyfile per EasyMCP
+# TLS automatico, HTTP/2, HTTP/3, reverse proxy moderno
+
+{
+    # Global options
+    admin off
+    auto_https on
+    email admin@easymcp.io
+}
+
+# Main server
+:80, :443 {
+    # Automatic HTTPS
+    # tls internal  # Per development/testing
+    # tls your-email@domain.com  # Per production con Let's Encrypt
+
+    # Logging
+    log {
+        output file /var/log/caddy/access.log
+        format json
+    }
+
+    # Rate limiting
+    rate_limit {
+        zone dynamic_50req_per_min {
+            key {remote_host}
+            events 50
+            window 1m
+        }
+    }
+
+    # Security headers
+    header {
+        # Enable HSTS
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Prevent clickjacking
+        X-Frame-Options "SAMEORIGIN"
+        # Prevent MIME sniffing
+        X-Content-Type-Options "nosniff"
+        # XSS Protection
+        X-XSS-Protection "1; mode=block"
+        # Referrer Policy
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Remove Server header
+        -Server
+    }
+
+    # Health check endpoint (no auth)
+    handle /health {
+        reverse_proxy mcp-server:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Metrics endpoint (restricted)
+    handle /metrics {
+        @allowed {
+            remote_ip 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1
+        }
+        reverse_proxy @allowed mcp-server:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+        }
+        respond 403
+    }
+
+    # Main MCP endpoint
+    handle /mcp/* {
+        reverse_proxy mcp-server:8000 {
+            # WebSocket support
+            header_up Connection {>Connection}
+            header_up Upgrade {>Upgrade}
+            
+            # Headers
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Forwarded-Host {host}
+
+            # Timeouts for long-running requests
+            transport http {
+                dial_timeout 60s
+                response_header_timeout 300s
+            }
+
+            # Load balancing (round-robin by default)
+            lb_policy round_robin
+            
+            # Health check
+            health_uri /health
+            health_interval 30s
+            health_timeout 5s
+        }
+    }
+
+    # Root redirect
+    handle / {
+        respond "EasyMCP Server 🚀" 200
+    }
+
+    # Error handling
+    handle_errors {
+        @5xx expression `{http.error.status_code} >= 500 && {http.error.status_code} < 600`
+        handle @5xx {
+            respond "Server Error" 500
+        }
+        
+        @4xx expression `{http.error.status_code} >= 400 && {http.error.status_code} < 500`
+        handle @4xx {
+            respond "Client Error" {http.error.status_code}
+        }
+    }
+}
+
+# Admin endpoint (internal only)
+:2019 {
+    bind 127.0.0.1
+}

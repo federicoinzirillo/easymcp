@@ -1,0 +1,103 @@
+version: "3.8"
+
+services:
+  # MCP Server con streamable HTTP
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: easymcp-server
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount per hot reload delle OpenAPI specs
+      - ./openapi_specs:/app/openapi_specs:ro
+      # Optional: mount per logs persistenti
+      - ./logs:/app/logs
+    environment:
+      - FASTMCP_EXPERIMENTAL_ENABLE_NEW_OPENAPI_PARSER=true
+      - LOG_LEVEL=INFO
+      - TRANSPORT=streamable-http
+      - HOST=0.0.0.0
+      - PORT=8000
+    restart: unless-stopped
+    networks:
+      - mcp-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Reverse proxy (Caddy) per TLS automatico e load balancing
+  caddy:
+    image: caddy:2-alpine
+    container_name: easymcp-caddy
+    ports:
+      - "443:443"
+      - "80:80"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - ./logs:/var/log/caddy
+    depends_on:
+      - mcp-server
+    restart: unless-stopped
+    networks:
+      - mcp-network
+
+  # Optional: Redis per caching distribuito
+  redis:
+    image: redis:7-alpine
+    container_name: mcp-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - mcp-network
+    command: redis-server --appendonly yes
+
+  # Optional: Prometheus per monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: mcp-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    networks:
+      - mcp-network
+
+  # Optional: Grafana per dashboards
+  grafana:
+    image: grafana/grafana:latest
+    container_name: mcp-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    restart: unless-stopped
+    networks:
+      - mcp-network
+    depends_on:
+      - prometheus
+
+networks:
+  mcp-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+  caddy-data:
+  caddy-config:

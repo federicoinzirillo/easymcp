@@ -1,7 +1,7 @@
 [project]
 name = "easymcp"
 version = "1.0.0"
-description = "The easiest way to turn any OpenAPI spec into MCP tools. Zero config, hot reload, production ready."
+description = "🚀 The easiest way to build production-ready MCP servers with dynamic OpenAPI integration, hot-reload, and enterprise features"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

@@ -1,6 +1,8 @@
-# Dynamic MCP OpenAPI Server 🚀
+# EasyMCP 🚀
 
-Un server MCP (Model Context Protocol) professionale con supporto per specifiche OpenAPI dinamiche, costruito con le best practice Python moderne.
+> The easiest way to build production-ready MCP servers with dynamic OpenAPI integration
+
+**EasyMCP** transforms any OpenAPI specification into a fully-functional Model Context Protocol (MCP) server with hot-reload, monitoring, and enterprise features out of the box.
 
 ## 🎯 Caratteristiche
 
